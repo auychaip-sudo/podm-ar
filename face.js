@@ -13,6 +13,7 @@ export const EXPR = {
   sad: { m: { mFrown: 2.8, bSad: 1.5 }, jaw: 0, up: .24, lo: 0 },
 };
 const glArr = (a) => a.map((v) => v.toFixed(5)).join(',');
+const IRIS = .47; // iris radius on the eyeball, radians
 // cuter proportions, done in the vertex shader so every face part moves together: bigger, rounder eyes and a slimmer jaw
 const WARP = `
 vec3 cute(vec3 p) {
@@ -68,16 +69,16 @@ float rimY(float X, bool upper) {
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   vec3 q = vBP - eC; vec3 d = normalize(q);
   vec3 eU = vec3(0., 1., 0.), eS = normalize(cross(eU, eF)); eU = cross(eF, eS);
-  float eA = acos(clamp(dot(d, eF), -1., 1.)), eT = eA / .6, eAng = atan(dot(d, eU), dot(d, eS));
+  float eA = acos(clamp(dot(d, eF), -1., 1.)), eT = eA / ${IRIS.toFixed(3)}, eAng = atan(dot(d, eU), dot(d, eS));
   vec3 iris = mix(vec3(.30, .135, .05), vec3(.13, .05, .022), smoothstep(.3, 1., eT));
   iris = mix(iris, vec3(.46, .22, .08), .5 * smoothstep(.75, .2, eT) * (1. - smoothstep(.0, -.6, dot(d, eU))));  // lit lower half
   iris *= .9 + .1 * sin(eAng * 40.) * smoothstep(.3, .62, eT);
   iris = mix(iris, vec3(.06, .035, .02), smoothstep(.84, .99, eT));
   vec3 scl = vec3(.975, .965, .955);
   vec3 col = mix(iris, scl, smoothstep(.985, 1.035, eT));
-  col = mix(vec3(.01), col, smoothstep(.29, .33, eA));
+  col = mix(vec3(.01), col, smoothstep(.53, .6, eT));
   vec3 h1 = normalize(eF + vec3(-.24, .27, 0.)), h2 = normalize(eF + vec3(.16, -.2, 0.));
-  col = mix(col, vec3(1.), smoothstep(.983, .9885, dot(d, h1)));
+  col = mix(col, vec3(1.), smoothstep(.987, .9915, dot(d, h1)));
   col = mix(col, vec3(1.), .8 * smoothstep(.9968, .9985, dot(d, h2)));
   float X = eSg * q.x, Y = q.y, aa = fwidth(Y) * 1.2 + 1e-5;
   float yu = rimY(X, true) - .0008 * smoothstep(0., .08, eUa), yl = rimY(X, false) + .0005 * smoothstep(0., .08, eLa);
