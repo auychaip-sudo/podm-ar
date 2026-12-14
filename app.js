@@ -791,7 +791,7 @@ function place(smooth) {
     X = edgeX + (X - edgeX) * e; Y += Math.abs(Math.sin(k * Math.PI * 2)) * .07 * s * (1 - k);
   }
   const turn = mode === 'idle' ? IDLE_CAM.turn : (side === 'right' ? -.28 : .28) * (mode === 'selfie' ? .7 : 1);
-  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? .14 : (side === 'right' ? 1 : -1) * (mode === 'selfie' ? .16 : .1);
+  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? .07 : (side === 'right' ? 1 : -1) * (mode === 'selfie' ? .16 : .1);
   const ts = now / 1000;
   if (PL.init && PL.prevMode && (mode !== PL.prevMode || side !== PL.side) && S.mode === 'live') { PL.switchT0 = now; poseT0 = now; }
   PL.prevMode = mode;

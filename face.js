@@ -6,8 +6,8 @@ const V3 = THREE.Vector3;
 const RIM = {"L": {"c": [0.04526, 1.0668, 0.07914], "R": 0.03434, "up": [[-0.01484, -0.01346, -0.01207, -0.01068, -0.0093, -0.00791, -0.00653, -0.00514, -0.00375, -0.00237, -0.00098, 0.00041, 0.00179, 0.00318, 0.00457, 0.00595, 0.00734, 0.00873, 0.01011, 0.0115, 0.01289, 0.01427, 0.01566, 0.01705, 0.01843, 0.01982, 0.0212, 0.02259, 0.02398, 0.02536, 0.02675, 0.02814], [-0.00789, -0.00335, 8e-05, 0.00251, 0.00451, 0.00622, 0.00762, 0.00878, 0.00975, 0.01055, 0.0112, 0.01168, 0.01201, 0.01226, 0.0125, 0.01273, 0.01291, 0.01301, 0.013, 0.01288, 0.01262, 0.01223, 0.01176, 0.01123, 0.0106, 0.00986, 0.00902, 0.00807, 0.00694, 0.00558, 0.00391, 0.00197], [0.03363, 0.03527, 0.03616, 0.03658, 0.03699, 0.03738, 0.03766, 0.03776, 0.03745, 0.03658, 0.0354, 0.03441, 0.03384, 0.03356, 0.03336, 0.03313, 0.03284, 0.03246, 0.03201, 0.03147, 0.03087, 0.03021, 0.0295, 0.02871, 0.0278, 0.02681, 0.02584, 0.02491, 0.02396, 0.0228, 0.02128, 0.01946]], "lo": [[-0.01445, -0.01308, -0.01171, -0.01033, -0.00896, -0.00759, -0.00621, -0.00484, -0.00347, -0.00209, -0.00072, 0.00065, 0.00203, 0.0034, 0.00477, 0.00615, 0.00752, 0.00889, 0.01026, 0.01164, 0.01301, 0.01438, 0.01576, 0.01713, 0.0185, 0.01988, 0.02125, 0.02262, 0.024, 0.02537, 0.02674, 0.02812], [-0.01131, -0.01224, -0.01307, -0.01373, -0.01425, -0.0147, -0.01513, -0.0155, -0.0158, -0.01605, -0.01627, -0.01645, -0.0165, -0.0164, -0.01621, -0.01598, -0.0157, -0.01533, -0.01484, -0.01424, -0.01358, -0.01291, -0.01223, -0.01151, -0.01069, -0.00978, -0.00884, -0.00785, -0.00665, -0.00486, -0.00197, 0.00196], [0.0336, 0.03409, 0.03449, 0.0347, 0.03474, 0.03473, 0.03472, 0.03473, 0.03474, 0.03473, 0.03457, 0.03399, 0.03301, 0.03217, 0.03175, 0.03144, 0.03098, 0.03038, 0.02976, 0.02921, 0.02873, 0.02826, 0.02774, 0.02718, 0.02659, 0.02597, 0.02531, 0.0247, 0.0243, 0.02369, 0.02208, 0.01946]]}, "R": {"c": [-0.04536, 1.0668, 0.07914], "R": 0.03434, "up": [[-0.01484, -0.01346, -0.01207, -0.01069, -0.0093, -0.00792, -0.00653, -0.00514, -0.00376, -0.00237, -0.00099, 0.0004, 0.00178, 0.00317, 0.00456, 0.00594, 0.00733, 0.00871, 0.0101, 0.01148, 0.01287, 0.01426, 0.01564, 0.01703, 0.01841, 0.0198, 0.02118, 0.02257, 0.02396, 0.02534, 0.02673, 0.02811], [-0.00789, -0.00335, 8e-05, 0.00251, 0.00451, 0.00622, 0.00762, 0.00878, 0.00975, 0.01055, 0.01119, 0.01168, 0.01201, 0.01226, 0.0125, 0.01273, 0.01291, 0.013, 0.01301, 0.01289, 0.01262, 0.01224, 0.01177, 0.01124, 0.01061, 0.00987, 0.00904, 0.0081, 0.00699, 0.00564, 0.00396, 0.00197], [0.03363, 0.03527, 0.03616, 0.03658, 0.03698, 0.03734, 0.03759, 0.03768, 0.03741, 0.03657, 0.0354, 0.03441, 0.03384, 0.03357, 0.03338, 0.03316, 0.03286, 0.03247, 0.03201, 0.03148, 0.03088, 0.03022, 0.02951, 0.02872, 0.02782, 0.02683, 0.02586, 0.02495, 0.02401, 0.02285, 0.02133, 0.01951]], "lo": [[-0.01392, -0.01256, -0.01121, -0.00985, -0.0085, -0.00714, -0.00579, -0.00443, -0.00308, -0.00172, -0.00036, 0.00099, 0.00235, 0.0037, 0.00506, 0.00641, 0.00777, 0.00912, 0.01048, 0.01183, 0.01319, 0.01454, 0.0159, 0.01725, 0.01861, 0.01996, 0.02132, 0.02267, 0.02403, 0.02538, 0.02674, 0.02809], [-0.0117, -0.01258, -0.01334, -0.01393, -0.01441, -0.01484, -0.01525, -0.01559, -0.01587, -0.01612, -0.01634, -0.0165, -0.01651, -0.01637, -0.01617, -0.01593, -0.01564, -0.01526, -0.01475, -0.01415, -0.01352, -0.01288, -0.01221, -0.0115, -0.01074, -0.00991, -0.00899, -0.00797, -0.00671, -0.00488, -0.00197, 0.00195], [0.03387, 0.03423, 0.0343, 0.03414, 0.03411, 0.0343, 0.03454, 0.03469, 0.03474, 0.03473, 0.03454, 0.03382, 0.03272, 0.03195, 0.03164, 0.03135, 0.03086, 0.03025, 0.02962, 0.02908, 0.02863, 0.02822, 0.02773, 0.02716, 0.02657, 0.02596, 0.02531, 0.02469, 0.02422, 0.02359, 0.02204, 0.0195]]}};
 export const EXPR = {
   normal: { m: {}, jaw: 0, up: 0, lo: 0 },
-  smile: { m: { mSmile: 1.35, bUp: .45 }, jaw: 0, up: 0, lo: .07 },
-  joy: { m: { mSmile: 1, bUp: .8 }, jaw: .2, up: .46, lo: .36 },
+  smile: { m: { mSmile: 2.3, bUp: .35 }, jaw: 0, up: .05, lo: .09 },
+  joy: { m: { mSmile: 1, bUp: .6 }, jaw: .23, up: .46, lo: .36 },
   angry: { m: { mFrown: 2.4, bAngry: 1.5 }, jaw: .045, up: .22, lo: .1 },
   tired: { m: { mFrown: 3.4, bSad: 1.1 }, jaw: .05, up: .42, lo: .04, pant: 1 },
   sad: { m: { mFrown: 2.8, bSad: 1.5 }, jaw: 0, up: .24, lo: 0 },
@@ -15,22 +15,30 @@ export const EXPR = {
 const glArr = (a) => a.map((v) => v.toFixed(5)).join(',');
 const IRIS = .47; // iris radius on the eyeball, radians
 // cuter proportions, done in the vertex shader so every face part moves together:
-// big round eyes, a button nose, full cheeks and a small short chin
+// big round eyes, a smooth button nose, a small mouth and a slim heart-shaped jaw
+export const mouthU = { value: 1 }; // 1 = small closed mouth, 0 = natural width (open, laughing)
 const WARP = `
+uniform float smallK;
+// the sculpted nostrils read as a dent at this size: rebuild the nose as one soft bump. x = weight, yzw = (dz/dx, dz/dy, z)
+vec4 button(vec3 p) {
+  float w = (1. - smoothstep(.72, 1., length(vec2(p.x / .0205, (p.y - 1.0285) / .0195)))) * smoothstep(.112, .12, p.z);
+  float dy = p.y - 1.0275, s = dy > 0. ? .0118 : .0078, b = .0092 * exp(-p.x * p.x / (.0088 * .0088) - dy * dy / (s * s));
+  return vec4(w, -32. * p.x - 2. * p.x / (.0088 * .0088) * b, -.14 - 2. * dy / (s * s) * b, .1315 + (1.047 - p.y) * .14 - 16. * p.x * p.x + b);
+}
 vec3 cute(vec3 p) {
   float sg = p.x < 0. ? -1. : 1., front = smoothstep(.04, .07, p.z);
   vec2 e = vec2(p.x * sg - .0453, p.y - 1.0655);
   float w = (1. - smoothstep(.022, .05, length(e))) * front;
-  float nose = (1. - smoothstep(.006, .024, length(p.xy - vec2(0., 1.03)))) * smoothstep(.105, .125, p.z);
+  vec4 bn = button(p);
   float cheek = (1. - smoothstep(.0, .042, length(vec2(p.x * sg - .07, p.y - 1.012)))) * smoothstep(.02, .06, p.z);
   float jaw = (1. - smoothstep(.985, 1.045, p.y)) * smoothstep(.945, .972, p.y) * smoothstep(-.02, .05, p.z);
   float chin = (1. - smoothstep(.955, .995, p.y)) * smoothstep(.935, .95, p.y) * smoothstep(.05, .09, p.z);
   p.x += sg * (e.x * .2 + .003) * w; p.y += e.y * .42 * w;
-  p.x *= 1. + .16 * (1. - smoothstep(.012, .024, abs(p.y - 1.))) * smoothstep(.09, .115, p.z); // wider smile
-  p.x *= 1. - .22 * nose; p.z -= .0045 * nose;
-  p.x *= 1. - .1 * jaw;
-  p.x += sg * .0055 * cheek; p.z += .003 * cheek;
-  p.y += .007 * chin;
+  p.z = mix(p.z, bn.w, bn.x);
+  p.x *= 1. - .14 * smallK * (1. - smoothstep(.01, .024, abs(p.y - 1.))) * smoothstep(.09, .115, p.z) * (1. - smoothstep(.03, .06, abs(p.x))); // a small mouth
+  p.x *= 1. - .15 * jaw;
+  p.x += sg * .002 * cheek; p.z += .003 * cheek;
+  p.y += .003 * chin;
   return p;
 }
 vec3 lash(vec3 p) { // shorter, softer lashes: pull the tips back toward the eye opening
@@ -38,13 +46,20 @@ vec3 lash(vec3 p) { // shorter, softer lashes: pull the tips back toward the eye
   float d = length(q / r); if (d > 1.15) q *= (1.15 + (d - 1.15) * .55) / d;
   return vec3((q.x + .052) * sg, q.y + 1.0648, p.z);
 }
+vec3 brow(vec3 p) { // slim, softly arched brows that taper to the tail
+  float x = abs(p.x) - .054, mid = 1.1187 - x * x * (x > 0. ? 9. : 3.6);
+  p.y = mid + (p.y - mid) * mix(.56, .34, smoothstep(-.01, .036, x)) - .003;
+  return p;
+}
 `;
 // vBP = position in the un-warped bind pose (all the painted details use it); vert may move `bp` further
 export function bindVarying(sh, bindM, vert = '') {
-  sh.uniforms.bindM = { value: bindM }; sh.uniforms.bindI = { value: bindM.clone().invert() };
+  sh.uniforms.smallK = mouthU; sh.uniforms.bindM = { value: bindM }; sh.uniforms.bindI = { value: bindM.clone().invert() };
   sh.vertexShader = 'varying vec3 vBP;\nuniform mat4 bindM, bindI;\n' + WARP + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vBP = (bindM * vec4(position, 1.)).xyz;
   { vec3 bp = cute(vBP); ${vert} transformed = (bindI * vec4(bp, 1.)).xyz; }`);
+  sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+  { vec4 bn = button((bindM * vec4(position, 1.)).xyz); objectNormal = normalize(mix(normalize(objectNormal), normalize(mat3(bindI) * vec3(-bn.y, -bn.z, 1.)), bn.x)); }`);
   sh.fragmentShader = 'varying vec3 vBP;\n' + sh.fragmentShader;
 }
 // soft glow around the silhouette, scaled by the ambient light that reaches her (so it dims with the scene); skin also keeps its shadows rosy
@@ -134,7 +149,7 @@ float rimY(float X, bool upper) {
     float up = smoothstep(.0068, .0012, vBP.y - seam) * step(0., vBP.y - seam + .0004);
     float dn = smoothstep(.0085, .0015, seam - vBP.y) * step(0., seam - vBP.y + .0004);
     float lip = max(up * .85, dn) * smoothstep(.034, .022, abs(vBP.x)) * smoothstep(.112, .124, vBP.z);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .30, .24), lip * .5);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .22, .24), lip * .85);
     float bl = 0.;
     for (int s = 0; s < 2; s++) { vec2 cc = vec2(s == 0 ? .069 : -.069, 1.019); bl = max(bl, 1. - smoothstep(0., .031, length(vBP.xy - cc))); }
     bl *= smoothstep(.06, .09, vBP.z);
@@ -163,13 +178,15 @@ float rimY(float X, bool upper) {
   function teethMat(mesh, upper) {
     const m = mesh.material; m.color.set(0xffffff); m.roughness = .22; m.metalness = 0;
     m.onBeforeCompile = (sh) => {
-      bindVarying(sh, bindOf(mesh));
+      // a short even row: the side teeth stay behind the lip instead of poking out like fangs
+      bindVarying(sh, bindOf(mesh), upper ? 'bp.x *= .8; bp.z -= .002; bp.y += 10. * bp.x * bp.x - .0075;' : 'bp.x *= .6; bp.z -= .006; bp.y -= .012;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   float f = abs(fract(vBP.x / .0056 + .5) - .5);
   vec3 tc = mix(vec3(.985, .975, .95), vec3(.8, .76, .74), smoothstep(.4, .5, f));
   tc *= mix(.72, 1., smoothstep(.108, .122, vBP.z));
   diffuseColor.rgb = tc;`);
     };
+    m.customProgramCacheKey = () => 'podm-teeth' + upper;
     m.needsUpdate = true;
   }
   function tongueMat(mesh) {
@@ -178,7 +195,7 @@ float rimY(float X, bool upper) {
       bindVarying(sh, bindOf(mesh));
       sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   vec3 tg = mix(vec3(.5, .12, .17), vec3(.92, .42, .47), smoothstep(.085, .12, vBP.z));
-  tg *= 1. - .2 * (1. - smoothstep(0., .0035, abs(vBP.x)));
+  tg *= .82 - .2 * (1. - smoothstep(0., .0035, abs(vBP.x)));
   diffuseColor.rgb = tg;`);
     };
     m.needsUpdate = true;
@@ -194,8 +211,8 @@ float rimY(float X, bool upper) {
     else if (/LinerLow/.test(n)) lineMat(o, [.17, .095, .075], .6);
     else if (/Liner/.test(n) || /Eyelashes/.test(n)) lineMat(o, [.05, .026, .018], .6);
     else if (/\| Body$/.test(n)) skinMat(o);
-    else if (/Brow_/.test(n)) plain(o); // full brows, like the reference art
-    else if (/Hair/.test(n)) plain(o, '', .26);
+    else if (/Brow_/.test(n)) plain(o, 'bp = cute(brow(vBP));');
+    else if (/Hair/.test(n)) plain(o, '', .14);
   });
   // ---- bones: rotations about the head's lateral axis, measured in the parent (head) frame so any head pose works ----
   const rest = {}, axis = {};
@@ -229,6 +246,7 @@ float rimY(float X, bool upper) {
         const d = m.morphTargetDictionary, inf = m.morphTargetInfluences;
         for (const n in d) inf[d[n]] = cur.m[n] || 0;
       }
+      mouthU.value = 1 - 1.6 * Math.min(1, jaw / .2); // opens into a wide happy smile
       rot('Jaw', jaw); rot('LidUp_L', up); rot('LidUp_R', up); rot('LidLo_L', -lo); rot('LidLo_R', -lo);
       for (const s of ['L', 'R']) { const u = eyeUniforms[s]; if (u) { u.eUa.value = up; u.eLa.value = lo; } }
       lidU.value = up;
