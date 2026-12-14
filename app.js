@@ -512,6 +512,7 @@ function applyPose(t, side, tilt, blend) {
   if (blend < 1) { applyPoseRaw('relaxed', t, outerSg, 0); QA = snap(); }
   applyPoseRaw(name, t, outerSg, tilt);
   if (blend < 1) { const e = blend * blend * (3 - 2 * blend); for (const k in bones) bones[k].quaternion.slerpQuaternions(QA[k], bones[k].quaternion.clone(), e); model.updateMatrixWorld(true); }
+  if (S.mode === 'idle') { rotM('Head', [0, 1, 0], -IDLE_CAM.turn * .75); rotM('Head', [1, 0, 0], -.24); } // face the raised camera
   if (!REDUCED) {
     if (name === 'wave' || name === 'hug') { const sg = name === 'wave' ? outerSg : outerSg; rotM(sideName(sg) + 'ForeArm', [0, 0, 1], sg * Math.sin(t * 2 * Math.PI * 1.5) * .38 * blend); }
     rotM('Head', [0, 0, 1], Math.sin(t * 1.3) * .02); rotM('Spine1', [1, 0, 0], Math.sin(t * 2.2) * .012);
@@ -660,6 +661,15 @@ const framing = (m, span, cur) => {
 let enterT0 = -1e9, poseT0 = -1e9, present = false, lastSeen = 0;
 const startEnter = () => { enterT0 = performance.now(); if (S.mode === 'live') snd('hello'); };
 const hugging = () => S.pose === 'hug' || S.pose === 'hugpeace';
+// preview only: a camera a little above her, looking down, while she turns slightly and looks up at you
+// (aim = height it looks at, dist = metres away for a 1x character, both tuned so feet sit at FOOT_V and hair clears the top)
+const IDLE_CAM = { pitch: .34, aim: .74, dist: 1.48, turn: .26 }, FOOT_V = .84;
+function aimCamera() {
+  if (S.mode !== 'idle') { camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); return; }
+  const c = IDLE_CAM, s = S.size, p = rig.position;
+  camera.position.set(p.x, p.y + (c.aim + c.dist * Math.sin(c.pitch)) * s, p.z + c.dist * Math.cos(c.pitch) * s);
+  camera.rotation.set(-c.pitch, 0, 0);
+}
 function place(smooth) {
   const W = S.W, H = S.H, f = .6 * Math.hypot(W, H), s = S.size, now = performance.now();
   camera.fov = 2 * Math.atan(H / 2 / f) * 180 / Math.PI; camera.aspect = W / H; camera.updateProjectionMatrix();
@@ -749,8 +759,8 @@ function place(smooth) {
     const e = 1 - Math.pow(1 - k, 3), edgeX = (side === 'right' ? 1 : -1) * ((W / 2) * D / f + .5 * s);
     X = edgeX + (X - edgeX) * e; Y += Math.abs(Math.sin(k * Math.PI * 2)) * .07 * s * (1 - k);
   }
-  const turn = mode === 'idle' ? 0 : (side === 'right' ? -.28 : .28) * (mode === 'selfie' ? .7 : 1);
-  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? .06 : (side === 'right' ? 1 : -1) * (mode === 'selfie' ? .16 : .1);
+  const turn = mode === 'idle' ? IDLE_CAM.turn : (side === 'right' ? -.28 : .28) * (mode === 'selfie' ? .7 : 1);
+  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? .14 : (side === 'right' ? 1 : -1) * (mode === 'selfie' ? .16 : .1);
   const ts = now / 1000;
   if (PL.init && PL.prevMode && (mode !== PL.prevMode || side !== PL.side) && S.mode === 'live') { PL.switchT0 = now; poseT0 = now; }
   PL.prevMode = mode;
@@ -762,8 +772,8 @@ function place(smooth) {
   } else if (smooth && PL.init && k >= 1) { PL.X = PF.x.filter(X, ts); PL.Y = PF.y.filter(Y, ts); PL.D = Math.exp(PF.d.filter(Math.log(D), ts)); PL.yaw = PF.yaw.filter(yaw, ts); }
   else { PL.X = PF.x.reset(X, ts); PL.Y = PF.y.reset(Y, ts); PL.D = Math.exp(PF.d.reset(Math.log(D), ts)); PL.yaw = PF.yaw.reset(yaw, ts); }
   PL.tilt = tilt; PL.side = side; PL.mode = mode; PL.D0 = D0; PL.init = true; PL.behind = !!m && D > D0 + .03;
-  rig.position.set(PL.X, PL.Y, -PL.D); rig.rotation.y = PL.yaw;
-  const footV = H / 2 - PL.Y * f / PL.D; shadow.visible = footV < H * 1.01 && mode !== 'selfie';
+  rig.position.set(PL.X, PL.Y, -PL.D); rig.rotation.y = PL.yaw; aimCamera();
+  const footV = H / 2 - PL.Y * f / PL.D; shadow.visible = mode === 'idle' || (footV < H * 1.01 && mode !== 'selfie');
   const enterBlend = Math.min(1, Math.max(0, (now - enterT0 - 550) / 450)), poseBlend = Math.min(1, (now - poseT0) / 380);
   PL.blend = S.mode === 'idle' ? Math.min(1, poseBlend) : Math.min(enterBlend, poseBlend);
   // tracking lost: hold still for 1.2 s, then fade out gently (never blink)
@@ -816,13 +826,13 @@ function setSize(w, h) {
 }
 function drawIdleBackdrop() {
   setSize(900, 1200); const x = fctx, W = 900, H = 1200;
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f4efe4'); g.addColorStop(.62, '#e7dcc6'); g.addColorStop(.62, '#d9cbb0'); g.addColorStop(1, '#c7b692');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f4efe4'); g.addColorStop(.54, '#e7dcc6'); g.addColorStop(.54, '#d9cbb0'); g.addColorStop(1, '#c7b692');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 4;
-  for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(W / 2 + i * 60, H * .62); x.lineTo(W / 2 + i * 300, H); x.stroke(); }
-  const y0 = H * .9 - 26, sq = 26; // finish line under her feet
+  for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(W / 2 + i * 70, H * .54); x.lineTo(W / 2 + i * 300, H); x.stroke(); }
+  const y0 = H * FOOT_V - 34, sq = 30; // finish line under her feet
   for (let r = 0; r < 2; r++) for (let i = 0; i < W / sq; i++) { x.fillStyle = (i + r) % 2 ? '#151413' : '#fbfaf7'; x.fillRect(i * sq, y0 + r * sq, sq, sq); }
-  x.fillStyle = '#c9a24a'; x.font = '700 120px Kanit, sans-serif'; x.textAlign = 'center'; x.globalAlpha = .4; x.fillText('FINISH', W / 2, H * .2); x.globalAlpha = 1;
+  x.fillStyle = '#c9a24a'; x.font = '700 120px Kanit, sans-serif'; x.textAlign = 'center'; x.globalAlpha = .4; x.fillText('FINISH', W / 2, H * .15); x.globalAlpha = 1;
   // dim the room around a warm pool of light behind her, so her soft back light reads
   const d = x.createRadialGradient(W / 2, H * .46, 60, W / 2, H * .5, H * .68);
   d.addColorStop(0, '#f0dacb'); d.addColorStop(.35, '#b99b90'); d.addColorStop(.7, '#7b605f'); d.addColorStop(1, '#48373e');
