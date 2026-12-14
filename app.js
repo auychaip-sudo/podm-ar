@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createFace } from './face.js';
+import { applyLook } from './look.js';
 import { analyze as readLight, classify as nameLight, targetRig, createRig, sunElevation, device } from './light.js';
 
 const $ = (id) => document.getElementById(id);
@@ -376,7 +377,7 @@ const modelReady = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
     if (o.isMesh) { o.frustumCulled = false; if (/Eye_/.test(o.material.name)) o.material.roughness = .06; }
     if (o.isBone) { bones[o.name] = o; rest[o.name] = o.quaternion.clone(); }
   });
-  rig.add(model); initRig(); initFace();
+  rig.add(model); applyLook(model); initRig(); initFace();
 });
 
 // --- bone helpers (directions in model space: +x = character's left = image right, +y up, +z toward camera)
