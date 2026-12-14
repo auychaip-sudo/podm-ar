@@ -1,9 +1,9 @@
-// PODM character styling: fair peach skin, chestnut hair, cream tank top, charcoal shorts with gold piping,
+// PODM character styling: warm peach skin, chestnut hair, cream tank top, charcoal shorts with gold piping,
 // cream socks with two gold stripes, cream/black/gold trainers. Colours only + small shader paint, so the .glb stays untouched.
 import * as THREE from 'three';
 import { bindVarying, softGlow } from './face.js';
 export const PALETTE = {
-  skin: '#fcbf9f', hair: '#5f3c2d', brow: '#4a2a1d', lash: '#2a1510',
+  skin: '#f7b08c', hair: '#5f3f2a', brow: '#42281c', lash: '#2a1510',
   top: '#ecd9c0', shorts: '#2d2a29', gold: '#d9a441', sock: '#f0e2cf', shoe: '#eedfcb', sole: '#1f1c1b',
 };
 const lin = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
@@ -22,7 +22,7 @@ export function applyLook(root) { // call before createFace: the eyelids copy th
     if (!o.isMesh) return;
     const n = o.material.name || '', m = o.material, bind = inv.clone().multiply(o.matrixWorld);
     if (/\| Body$/.test(n)) { m.color.set(P.skin); m.roughness = .6; }
-    else if (/Hair/.test(n)) { m.color.set(P.hair); m.roughness = .42; }
+    else if (/Hair/.test(n)) { m.color.set(P.hair); m.roughness = .5; }
     else if (/Brow_/.test(n)) { m.color.set(P.brow); m.roughness = .8; }
     else if (/Gold/.test(n)) { m.color.set(P.gold); m.metalness = .35; m.roughness = .42; }
     else if (/Shorts/.test(n)) { m.color.set(P.shorts); m.roughness = .8; paint(o, bind, ''); }
