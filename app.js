@@ -460,6 +460,13 @@ function peaceArm(side) {
   aim(side + 'Hand', side + 'HandMiddle1', [o * .05, 1, .12]);
   handShape(side, 'peace');
 }
+function hipArm(side) { // palm on the hip, fingers draped over the front of the waistband, clear of the shorts
+  const o = side === 'Left' ? 1 : -1;
+  ik(side, rig.localToWorld(new V3(o * .157, .72, 0)), toWorldDir([o, 0, -.35]).clone());
+  palmTo(side, toWorldDir([-o, -.1, -.2]).clone());
+  aim(side + 'Hand', side + 'HandMiddle1', [-o * .3, -.7, .6]);
+  handShape(side, 'soft');
+}
 function hugArm(side) {
   const o = side === 'Left' ? 1 : -1; let T = PL.hugT;
   if (!T) T = rig.localToWorld(new V3(o * .55, 1.0, -.12));
@@ -486,7 +493,7 @@ function applyPoseRaw(name, t, outerSg, tilt) {
   else if (name === 'hug') { hugArm(inner); aim(outer + 'Arm', outer + 'ForeArm', [outerSg, .35, .15]); aim(outer + 'ForeArm', outer + 'Hand', [outerSg * .25, 1, .15]); }
   else if (name === 'hugpeace') { hugArm(inner); peaceArm(outer); }
   else if (name === 'cheer') { aim('LeftArm', 'LeftForeArm', [.55, 1, .05]); aim('LeftForeArm', 'LeftHand', [.25, 1, .05]); aim('RightArm', 'RightForeArm', [-.55, 1, .05]); aim('RightForeArm', 'RightHand', [-.25, 1, .05]); handShape('Left', 'peace'); handShape('Right', 'peace'); }
-  else if (name === 'hips') { aim('LeftArm', 'LeftForeArm', [.7, -.75, -.05]); aim('LeftForeArm', 'LeftHand', [-.55, -.55, .35]); aim('RightArm', 'RightForeArm', [-.7, -.75, -.05]); aim('RightForeArm', 'RightHand', [.55, -.55, .35]); handShape('Left', 'rest'); handShape('Right', 'rest'); }
+  else if (name === 'hips') { hipArm('Left'); hipArm('Right'); }
   else if (name === 'mirror') {
     let L = null, R = null;
     if (S.lm) { const a = armFromLm(11, 13, 15), b = armFromLm(12, 14, 16), aRight = S.lm[11].x > S.lm[12].x; L = aRight ? a : b; R = aRight ? b : a; }
