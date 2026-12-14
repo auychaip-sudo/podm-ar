@@ -179,13 +179,13 @@ void main(){
   u+=clamp(det,-.07,.07)*.4*fx;
   vec3 g=gl0.rgb/max(gl0.a,.05);float L=dot(u,W),Lg=dot(g,W);
   u*=1.+clamp(L-Lg,-.25,.25)*.28*fx;
-  u=mix(u,1.-(1.-u)*(1.-g*smoothstep(.35,.95,Lg)),.11*fx);
+  u=mix(u,1.-(1.-u)*(1.-g*smoothstep(.35,.95,Lg)),.05*fx);
   u=mix(u,u*u*(3.-2.*u),.2*fx);
   L=dot(u,W);float mx=max(u.r,max(u.g,u.b)),mn=min(u.r,min(u.g,u.b));
   u=mix(vec3(L),u,1.+.18*fx*(1.-smoothstep(.25,.75,mx-mn)));
   u+=(vec3(.02,-.004,.008)*(1.-L)+vec3(.006,-.002,.004)*L)*fx;
   float ed=smoothstep(.93,.5,gl0.a)*c.a;
-  u=1.-(1.-u)*(1.-vec3(1.,.8,.72)*ed*(.1+.3*Lg)*fx);
+  u=1.-(1.-u)*(1.-vec3(1.,.8,.72)*ed*(.04+.14*Lg)*fx);
   c.rgb=clamp(u,0.,1.)*c.a;}
  // 3) the camera's own noise on her too
  c.rgb+=vec3(rnd(uv*1024.)-.5,rnd(uv*1024.+7.)-.5,rnd(uv*1024.+13.)-.5)*vec3(1.,.85,1.)*gr*c.a;
@@ -198,7 +198,7 @@ void main(){
   shd=smoothstep(.15,.75,shd/6.);ao=smoothstep(.02,.6,ao/6.);
   c.rgb*=1.-shK*max(shd,ao*.8);}
  c*=aC;
- if(fx>0.){vec4 h=soft(uv,2.6);bg=1.-(1.-bg)*(1.-h.rgb*vec3(1.,.88,.8)*.2*fx*aC);} // a faint glow spills behind her
+ if(fx>0.){vec4 h=soft(uv,2.6);bg=1.-(1.-bg)*(1.-h.rgb*vec3(1.,.88,.8)*.08*fx*aC);} // a faint glow spills behind her
  vec3 col=c.rgb+bg*(1.-c.a);
  if(occ>.5){
   vec2 mu=vec2(mir>.5?1.-uv.x:uv.x,uv.y);
@@ -543,7 +543,6 @@ function applyPose(t, side, tilt, blend) {
   if (blend < 1) { applyPoseRaw('relaxed', t, outerSg, 0); QA = snap(); }
   applyPoseRaw(name, t, outerSg, tilt);
   if (blend < 1) { const e = blend * blend * (3 - 2 * blend); for (const k in bones) bones[k].quaternion.slerpQuaternions(QA[k], bones[k].quaternion.clone(), e); model.updateMatrixWorld(true); }
-  if (S.mode === 'idle') { rotM('Head', [0, 1, 0], -IDLE_CAM.turn * .75); rotM('Head', [1, 0, 0], -.24); } // face the raised camera
   if (!REDUCED) {
     if (name === 'wave' || name === 'hug') { const sg = name === 'wave' ? outerSg : outerSg; rotM(sideName(sg) + 'ForeArm', [0, 0, 1], sg * Math.sin(t * 2 * Math.PI * 1.5) * .38 * blend); }
     rotM('Head', [0, 0, 1], Math.sin(t * 1.3) * .02); rotM('Spine1', [1, 0, 0], Math.sin(t * 2.2) * .012);
@@ -692,10 +691,11 @@ const framing = (m, span, cur) => {
 let enterT0 = -1e9, poseT0 = -1e9, present = false, lastSeen = 0;
 const startEnter = () => { enterT0 = performance.now(); if (S.mode === 'live') snd('hello'); };
 const hugging = () => S.pose === 'hug' || S.pose === 'hugpeace';
-// preview only: a camera a little above her, looking down, while she turns slightly and looks up at you
+// preview only: a straight-on portrait. The camera sits level with her face, far away with a long lens, so nothing is distorted
 // (aim = height it looks at, dist = metres away for a 1x character, both tuned so feet sit at FOOT_V and hair clears the top)
-const IDLE_CAM = { pitch: .34, aim: .74, dist: 1.48, turn: .26 }, FOOT_V = .84;
+const IDLE_CAM = { pitch: .115, aim: .67, dist: 3.4, turn: 0, zoom: 2.3 }, FOOT_V = .84;
 function aimCamera() {
+  const z = S.mode === 'idle' ? IDLE_CAM.zoom : 1; if (camera.zoom !== z) { camera.zoom = z; camera.updateProjectionMatrix(); }
   if (S.mode !== 'idle') { camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); return; }
   const c = IDLE_CAM, s = S.size, p = rig.position;
   camera.position.set(p.x, p.y + (c.aim + c.dist * Math.sin(c.pitch)) * s, p.z + c.dist * Math.cos(c.pitch) * s);
@@ -791,7 +791,7 @@ function place(smooth) {
     X = edgeX + (X - edgeX) * e; Y += Math.abs(Math.sin(k * Math.PI * 2)) * .07 * s * (1 - k);
   }
   const turn = mode === 'idle' ? IDLE_CAM.turn : (side === 'right' ? -.28 : .28) * (mode === 'selfie' ? .7 : 1);
-  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? .07 : (side === 'right' ? 1 : -1) * (mode === 'selfie' ? .16 : .1);
+  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? 0 : (side === 'right' ? 1 : -1) * (mode === 'selfie' ? .16 : .1);
   const ts = now / 1000;
   if (PL.init && PL.prevMode && (mode !== PL.prevMode || side !== PL.side) && S.mode === 'live') { PL.switchT0 = now; poseT0 = now; }
   PL.prevMode = mode;
@@ -857,16 +857,14 @@ function setSize(w, h) {
 }
 function drawIdleBackdrop() {
   setSize(900, 1200); const x = fctx, W = 900, H = 1200;
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f4efe4'); g.addColorStop(.54, '#e7dcc6'); g.addColorStop(.54, '#d9cbb0'); g.addColorStop(1, '#c7b692');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#d8d0cd'); g.addColorStop(.6, '#ddd5d1'); g.addColorStop(.74, '#d3c9c4'); g.addColorStop(1, '#c2b5ae'); // plain studio wall and floor
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 4;
-  for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(W / 2 + i * 70, H * .54); x.lineTo(W / 2 + i * 300, H); x.stroke(); }
   const y0 = H * FOOT_V - 34, sq = 30; // finish line under her feet
   for (let r = 0; r < 2; r++) for (let i = 0; i < W / sq; i++) { x.fillStyle = (i + r) % 2 ? '#151413' : '#fbfaf7'; x.fillRect(i * sq, y0 + r * sq, sq, sq); }
-  x.fillStyle = '#c9a24a'; x.font = '700 120px Kanit, sans-serif'; x.textAlign = 'center'; x.globalAlpha = .4; x.fillText('FINISH', W / 2, H * .15); x.globalAlpha = 1;
-  // dim the room around a warm pool of light behind her, so her soft back light reads
+  x.fillStyle = '#c9a24a'; x.font = '700 120px Kanit, sans-serif'; x.textAlign = 'center'; x.globalAlpha = .4; x.fillText('FINISH', W / 2, H * .115); x.globalAlpha = 1;
+  // a gentle vignette
   const d = x.createRadialGradient(W / 2, H * .46, 60, W / 2, H * .5, H * .68);
-  d.addColorStop(0, '#f0dacb'); d.addColorStop(.35, '#b99b90'); d.addColorStop(.7, '#7b605f'); d.addColorStop(1, '#48373e');
+  d.addColorStop(0, '#ffffff'); d.addColorStop(.5, '#f6f1ef'); d.addColorStop(1, '#cfc4c0');
   x.globalCompositeOperation = 'multiply'; x.fillStyle = d; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
 }
 
