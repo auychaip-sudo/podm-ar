@@ -164,8 +164,8 @@ export function targetRig(R, sceneKey, flags, ctx) {
 }
 export function createRig() {
   // before any photo: a soft, slightly dim studio with a warm back light
-  const cur = { keyC: new THREE.Color(1, .93, .86), skyC: new THREE.Color(1, .95, .93), groundC: new THREE.Color(.6, .4, .34), rimC: new THREE.Color(1, .8, .64),
-    key: 1.45, amb: .62, rim: 3, elev: 34, side: .72, hard: .5, sat: 1, grain: 1, haze: 0, soft: 0, expo: 1, env: .4, label: '', scene: '', cct: 6500 };
+  const cur = { keyC: new THREE.Color(1, .95, .91), skyC: new THREE.Color(1, .95, .93), groundC: new THREE.Color(.66, .5, .45), rimC: new THREE.Color(1, .8, .64),
+    key: 1.45, amb: .78, rim: 2.2, elev: 34, side: .72, hard: .5, sat: 1, grain: 1, haze: 0, soft: 0, expo: 1, env: .4, label: '', scene: '', cct: 6500 };
   let tgt = null, sceneHold = { key: null, cand: null, t: 0 };
   const tmp = new THREE.Color();
   return {

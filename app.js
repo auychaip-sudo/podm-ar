@@ -11,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 const out = $('out'), octx = out.getContext('2d');
 const stageEl = $('stage'), hud = $('hud'), hud2 = $('hud2'), video = $('vid');
 const CHAR_H = 1.34; // model height in metres
+const HEAD_K = 1.12; // bigger head = cuter, more toy-like proportions
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IS_TOP = (() => { try { return window.top === window.self; } catch { return false; } })();
 const CAN_LIVE = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext &&
@@ -377,7 +378,7 @@ const modelReady = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
     if (o.isMesh) { o.frustumCulled = false; if (/Eye_/.test(o.material.name)) o.material.roughness = .06; }
     if (o.isBone) { bones[o.name] = o; rest[o.name] = o.quaternion.clone(); }
   });
-  rig.add(model); applyLook(model); initRig(); initFace();
+  rig.add(model); applyLook(model); initRig(); initFace(); bones.Head.scale.setScalar(HEAD_K);
 });
 
 // --- bone helpers (directions in model space: +x = character's left = image right, +y up, +z toward camera)
@@ -455,7 +456,7 @@ const sideName = (sgn) => (sgn > 0 ? 'Left' : 'Right'); // +x = character's left
 function relaxedArm(side) { const sg = side === 'Left' ? 1 : -1; aim(side + 'Arm', side + 'ForeArm', [.22 * sg, -1, .08]); aim(side + 'ForeArm', side + 'Hand', [.12 * sg, -1, .18]); twist(side + 'ForeArm', side + 'Hand', 1.2 * sg); handShape(side, 'rest'); }
 function peaceArm(side) {
   const o = side === 'Left' ? 1 : -1;
-  ik(side, headW([o * .17, -.04, .1]), toWorldDir([o, -1.1, -.2]).clone());
+  ik(side, headW([o * .17 * HEAD_K, -.04, .1]), toWorldDir([o, -1.1, -.2]).clone());
   palmTo(side, toWorldDir([0, 0, 1]).clone());
   aim(side + 'Hand', side + 'HandMiddle1', [o * .05, 1, .12]);
   handShape(side, 'peace');
