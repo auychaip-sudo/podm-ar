@@ -115,7 +115,7 @@ float rimY(float X, bool upper) {
     for (int s = 0; s < 2; s++) { vec2 cc = vec2(s == 0 ? .066 : -.066, 1.021); bl = max(bl, 1. - smoothstep(0., .022, length(vBP.xy - cc))); }
     bl *= smoothstep(.06, .09, vBP.z);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .33, .22), bl * .38);
-    if (abs(vBP.x) < .16 && vBP.y > .68 && vBP.y < .8) diffuseColor.rgb = topC;
+    if (abs(vBP.x) < .16 && vBP.y > .64 && vBP.y < .8) diffuseColor.rgb = topC;
   }`);
     };
     m.needsUpdate = true;

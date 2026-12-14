@@ -27,7 +27,7 @@ export function applyLook(root) { // call before createFace: the eyelids copy th
     else if (/Gold/.test(n)) { m.color.set(P.gold); m.metalness = .35; m.roughness = .42; }
     else if (/Shorts/.test(n)) { m.color.set(P.shorts); m.roughness = .8; }
     else if (/\| Top/.test(n)) { m.color.set(P.top); m.roughness = .85;
-      paint(o, bind, '', 'bp.y -= .026 * (1. - smoothstep(.735, .8, vBP.y));'); } // cropped top → tank top
+      paint(o, bind, '', 'bp.xz -= normalize(bp.xz - vec2(0., .04)) * .007 * (1. - smoothstep(.742, .775, vBP.y));'); } // tuck the cropped hem into the painted waist (face.js), so the two read as one tank top
     else if (/Socks/.test(n)) { m.color.set(P.sock); m.roughness = .9;
       paint(o, bind, `  { float a = fwidth(vBP.y) + 1e-5, d = min(abs(vBP.y - .208), abs(vBP.y - .189));
     diffuseColor.rgb = mix(${lin(P.gold)}, diffuseColor.rgb, smoothstep(.0038 - a, .0038 + a, d)); }`); }
