@@ -418,9 +418,11 @@ const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3();
 const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const FING = ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'];
 const curlAx = {}, spreadAx = {}, palmAx = {};
+const faceAx = new THREE.Vector3(0, 0, 1); // which way the face points, in the head bone's own axes
 function initRig() {
   model.updateMatrixWorld(true);
   const mq = model.getWorldQuaternion(new THREE.Quaternion()).invert();
+  faceAx.set(0, 0, 1).applyQuaternion(bones.Head.getWorldQuaternion(new THREE.Quaternion()).premultiply(mq).invert());
   const local = (name, w) => { const q = bones[name].getWorldQuaternion(new THREE.Quaternion()).premultiply(mq).invert(); return w.clone().applyQuaternion(q); };
   for (const side of ['Left', 'Right']) {
     palmAx[side] = local(side + 'Hand', new V3(0, 0, 1));
@@ -533,6 +535,20 @@ function applyPoseRaw(name, t, outerSg, tilt) {
     if (R) { aim('RightArm', 'RightForeArm', R[0]); aim('RightForeArm', 'RightHand', R[1]); handShape('Right', 'soft'); } else relaxedArm('Right');
   }
 }
+// wherever she stands or is dragged to, her face points at the lens: the neck takes a third of the turn, the head the rest
+const _f = new V3(), _g = new V3();
+function faceCamera() {
+  if (S.mode === 'idle') return;
+  for (const [name, part] of [['Neck', .35], ['Head', 1]]) {
+    if (!bones[name]) continue;
+    bones.Head.getWorldPosition(_g); _g.subVectors(camera.position, _g).normalize();
+    _f.copy(faceAx).applyQuaternion(bones.Head.getWorldQuaternion(_q0));
+    _q1.setFromUnitVectors(_f, _g); if (part < 1) _q1.slerp(_q0.identity(), 1 - part);
+    applyWorldDelta(bones[name], _q1);
+  }
+  const bow = HEAD_BOW[curMood()]; if (bow) rotM('Head', [1, 0, 0], bow); // the feeling stays in the head, the eyes stay on you
+}
+const HEAD_BOW = { sad: .1, tired: .07, angry: .06 };
 const BLEND = []; let QA = null, QB = null;
 function snap() { const o = {}; for (const k in bones) o[k] = bones[k].quaternion.clone(); return o; }
 function applyPose(t, side, tilt, blend) {
@@ -543,6 +559,7 @@ function applyPose(t, side, tilt, blend) {
   if (blend < 1) { applyPoseRaw('relaxed', t, outerSg, 0); QA = snap(); }
   applyPoseRaw(name, t, outerSg, tilt);
   if (blend < 1) { const e = blend * blend * (3 - 2 * blend); for (const k in bones) bones[k].quaternion.slerpQuaternions(QA[k], bones[k].quaternion.clone(), e); model.updateMatrixWorld(true); }
+  faceCamera();
   if (!REDUCED) {
     if (name === 'wave' || name === 'hug') { const sg = name === 'wave' ? outerSg : outerSg; rotM(sideName(sg) + 'ForeArm', [0, 0, 1], sg * Math.sin(t * 2 * Math.PI * 1.5) * .38 * blend); }
     rotM('Head', [0, 0, 1], Math.sin(t * 1.3) * .02); rotM('Spine1', [1, 0, 0], Math.sin(t * 2.2) * .012);
@@ -790,8 +807,11 @@ function place(smooth) {
     const e = 1 - Math.pow(1 - k, 3), edgeX = (side === 'right' ? 1 : -1) * ((W / 2) * D / f + .5 * s);
     X = edgeX + (X - edgeX) * e; Y += Math.abs(Math.sin(k * Math.PI * 2)) * .07 * s * (1 - k);
   }
-  const turn = mode === 'idle' ? IDLE_CAM.turn : (side === 'right' ? -.28 : .28) * (mode === 'selfie' ? .7 : 1);
-  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? 0 : (side === 'right' ? 1 : -1) * (mode === 'selfie' ? .16 : .1);
+  // body angled in toward the middle of the picture. Next to you: by the side she is on. Alone or dragged: by where she stands now (0 in the middle)
+  const sideK = side === 'right' ? 1 : -1, spotK = Math.max(-1, Math.min(1, X * f / D / (W * .3)));
+  const moved = !m ? 1 : Math.min(1, Math.hypot(S.drag.x, S.drag.y) / (W * .08)), inK = sideK + (spotK - sideK) * moved;
+  const turn = mode === 'idle' ? IDLE_CAM.turn : -.28 * inK * (mode === 'selfie' ? .7 : 1);
+  const yaw = Math.atan2(-X, D) + turn, tilt = mode === 'idle' ? 0 : inK * (mode === 'selfie' ? .16 : .1);
   const ts = now / 1000;
   if (PL.init && PL.prevMode && (mode !== PL.prevMode || side !== PL.side) && S.mode === 'live') { PL.switchT0 = now; poseT0 = now; }
   PL.prevMode = mode;
