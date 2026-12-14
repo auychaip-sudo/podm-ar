@@ -21,11 +21,11 @@ const CAN_LIVE = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedi
 const S = {
   mode: 'idle', W: 900, H: 1200, mirror: false, lm: null, hasMask: false, m: null,
   pose: 'hugpeace', place: 'auto', side: 'auto', size: 1, skel: false, card: true,
-  drag: { x: 0, y: 0 }, facing: 'user', km: '5.02', time: '28:41', enh: true, mood: 'auto', look: 'auto', light: 'auto', sound: true, follow: true, pb: false,
+  drag: { x: 0, y: 0 }, facing: 'user', km: '5.02', time: '28:41', enh: true, fx: true, mood: 'auto', look: 'auto', light: 'auto', sound: true, follow: true, pb: false,
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('podm-ar-v2') || '{}')); } catch {}
 S.mode = 'idle'; S.drag = { x: 0, y: 0 };
-const saveSettings = () => { try { const { pose, place, side, size, skel, card, km, time, enh, mood, look, light, sound, follow, pb } = S; localStorage.setItem('podm-ar-v2', JSON.stringify({ pose, place, side, size, skel, card, km, time, enh, mood, look, light, sound, follow, pb })); } catch {} };
+const saveSettings = () => { try { const { pose, place, side, size, skel, card, km, time, enh, fx, mood, look, light, sound, follow, pb } = S; localStorage.setItem('podm-ar-v2', JSON.stringify({ pose, place, side, size, skel, card, km, time, enh, fx, mood, look, light, sound, follow, pb })); } catch {} };
 
 const frame = document.createElement('canvas'), fctx = frame.getContext('2d');
 const maskC = document.createElement('canvas'), mctx = maskC.getContext('2d');
@@ -135,10 +135,12 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 uv;uniform sampler2D tF,tP,tC,tM,tB;uniform vec2 px,mpx;uniform float aC,bC,gr,seed,mir,th,ew,sig,occ;
-uniform vec3 hM,hS,cM,cS,gS,hzC;uniform float hK,wK,lk,eG,mW,cSat,hz,shK;uniform vec2 shD;uniform vec4 lA,lB;
+uniform vec3 hM,hS,cM,cS,gS,hzC;uniform float hK,wK,lk,eG,mW,cSat,hz,shK;uniform vec2 shD;uniform vec4 lA,lB;uniform sampler2D tG;uniform vec2 gpx;uniform float fx;
 float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
 vec3 toY(vec3 c){return vec3(dot(c,vec3(.299,.587,.114)),dot(c,vec3(-.1687,-.3313,.5)),dot(c,vec3(.5,-.4187,-.0813)));}
 vec3 toR(vec3 y){return vec3(y.x+1.402*y.z,y.x-.344136*y.y-.714136*y.z,y.x+1.772*y.y);}
+// her own soft-focus copy (a tiny image, smoothed again here): premultiplied colour, so it fades to nothing around her
+vec4 soft(vec2 p,float r){vec4 s=texture2D(tG,p)*2.;for(int k=0;k<8;k++){float an=float(k)*.7854;vec2 d=vec2(cos(an),sin(an))*gpx;s+=texture2D(tG,p+d*r)+texture2D(tG,p+d*r*2.)*.5;}return s/14.;}
 void main(){
  vec3 bg=texture2D(tF,uv).rgb;
  vec2 o=px*bC;
@@ -166,6 +168,25 @@ void main(){
   u=mix(vec3(L2),u,cSat);                         // scene saturation (night → muted, neon/sunset → richer)
   u=mix(u,hzC,hz*(.3+.7*(1.-L2)));                 // back-light glow veils the shadows
   c.rgb=clamp(u,0.,1.)*c.a;}
+ // beauty pass, on her only (like a ReShade preset): crisp detail, local contrast, dreamy highlights, richer colour, pastel edge light
+ vec4 gl0=fx>0.?soft(uv,1.6):vec4(0.);
+ if(fx>0.&&c.a>.02){
+  vec3 u=c.rgb/c.a,W=vec3(.299,.587,.114);
+  vec2 s1=px*max(1.,.0011/max(px.x,px.y));
+  vec4 n=texture2D(tC,uv+vec2(s1.x,0.))+texture2D(tC,uv-vec2(s1.x,0.))+texture2D(tC,uv+vec2(0.,s1.y))+texture2D(tC,uv-vec2(0.,s1.y));
+  vec4 m=texture2D(tC,uv);
+  float det=dot(m.rgb/max(m.a,.02)-n.rgb/max(n.a,.02),W)*smoothstep(3.2,4.,n.a);
+  u+=clamp(det,-.07,.07)*.4*fx;
+  vec3 g=gl0.rgb/max(gl0.a,.05);float L=dot(u,W),Lg=dot(g,W);
+  u*=1.+clamp(L-Lg,-.25,.25)*.28*fx;
+  u=mix(u,1.-(1.-u)*(1.-g*smoothstep(.35,.95,Lg)),.11*fx);
+  u=mix(u,u*u*(3.-2.*u),.2*fx);
+  L=dot(u,W);float mx=max(u.r,max(u.g,u.b)),mn=min(u.r,min(u.g,u.b));
+  u=mix(vec3(L),u,1.+.18*fx*(1.-smoothstep(.25,.75,mx-mn)));
+  u+=(vec3(.02,-.004,.008)*(1.-L)+vec3(.006,-.002,.004)*L)*fx;
+  float ed=smoothstep(.93,.5,gl0.a)*c.a;
+  u=1.-(1.-u)*(1.-vec3(1.,.8,.72)*ed*(.1+.3*Lg)*fx);
+  c.rgb=clamp(u,0.,1.)*c.a;}
  // 3) the camera's own noise on her too
  c.rgb+=vec3(rnd(uv*1024.)-.5,rnd(uv*1024.+7.)-.5,rnd(uv*1024.+13.)-.5)*vec3(1.,.85,1.)*gr*c.a;
  if(occ>.5&&shK>0.&&c.a>.01){
@@ -177,6 +198,7 @@ void main(){
   shd=smoothstep(.15,.75,shd/6.);ao=smoothstep(.02,.6,ao/6.);
   c.rgb*=1.-shK*max(shd,ao*.8);}
  c*=aC;
+ if(fx>0.){vec4 h=soft(uv,2.6);bg=1.-(1.-bg)*(1.-h.rgb*vec3(1.,.88,.8)*.2*fx*aC);} // a faint glow spills behind her
  vec3 col=c.rgb+bg*(1.-c.a);
  if(occ>.5){
   vec2 mu=vec2(mir>.5?1.-uv.x:uv.x,uv.y);
@@ -211,9 +233,10 @@ void main(){
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-  const T = { F: mk(), P: mk(), C: mk(), M: mk(), B: mk() };
-  const U = {}; for (const n of ['tF', 'tP', 'tC', 'tM', 'tB', 'px', 'mpx', 'aC', 'bC', 'gr', 'seed', 'mir', 'th', 'ew', 'sig', 'occ', 'hM', 'hS', 'cM', 'cS', 'gS', 'hK', 'wK', 'lk', 'eG', 'mW', 'lA', 'lB', 'cSat', 'hz', 'hzC', 'shK', 'shD']) U[n] = gl.getUniformLocation(pr, n);
-  gl.uniform1i(U.tF, 0); gl.uniform1i(U.tP, 1); gl.uniform1i(U.tC, 2); gl.uniform1i(U.tM, 3); gl.uniform1i(U.tB, 4);
+  const T = { F: mk(), P: mk(), C: mk(), M: mk(), B: mk(), G: mk() };
+  const g1 = document.createElement('canvas'), g2 = document.createElement('canvas'), x1 = g1.getContext('2d'), x2 = g2.getContext('2d'); x1.imageSmoothingQuality = x2.imageSmoothingQuality = 'high';
+  const U = {}; for (const n of ['tF', 'tP', 'tC', 'tM', 'tB', 'px', 'mpx', 'aC', 'bC', 'gr', 'seed', 'mir', 'th', 'ew', 'sig', 'occ', 'hM', 'hS', 'cM', 'cS', 'gS', 'hK', 'wK', 'lk', 'eG', 'mW', 'lA', 'lB', 'cSat', 'hz', 'hzC', 'shK', 'shD', 'tG', 'gpx', 'fx']) U[n] = gl.getUniformLocation(pr, n);
+  gl.uniform1i(U.tF, 0); gl.uniform1i(U.tP, 1); gl.uniform1i(U.tC, 2); gl.uniform1i(U.tM, 3); gl.uniform1i(U.tB, 4); gl.uniform1i(U.tG, 5);
   const up = (unit, tex, src, premul) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premul); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
   return {
     ok: true, canvas: c,
@@ -235,6 +258,14 @@ void main(){
       else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.F); gl.uniform1f(U.hK, 0); gl.uniform1f(U.wK, 0); }
       gl.uniform1f(U.shK, o.shK || 0); gl.uniform2f(U.shD, o.shD ? o.shD[0] : 0, o.shD ? o.shD[1] : 0);
       gl.uniform1f(U.cSat, o.sat ?? 1); gl.uniform1f(U.hz, o.haze || 0); const hc = o.hazeC; gl.uniform3f(U.hzC, hc ? hc.r : 1, hc ? hc.g : 1, hc ? hc.b : 1);
+      gl.uniform1f(U.fx, o.fx || 0);
+      if (o.fx) { // shrink her in two steps → a cheap wide blur
+        const k = 96 / Math.max(S.W, S.H), gw = Math.max(8, Math.round(S.W * k)), gh = Math.max(8, Math.round(S.H * k));
+        if (g2.width !== gw || g2.height !== gh) { g1.width = gw * 3; g1.height = gh * 3; g2.width = gw; g2.height = gh; }
+        x1.clearRect(0, 0, g1.width, g1.height); x1.drawImage(o.char, 0, 0, g1.width, g1.height);
+        x2.clearRect(0, 0, gw, gh); x2.drawImage(g1, 0, 0, gw, gh);
+        up(5, T.G, g2, true); gl.uniform2f(U.gpx, 1 / gw, 1 / gh);
+      } else { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.F); }
       const lk = o.look; gl.uniform1f(U.lk, lk ? 1 : 0); if (lk) { gl.uniform4fv(U.lA, lk.a); gl.uniform4fv(U.lB, lk.b); }
       gl.drawArrays(gl.TRIANGLES, 0, 6); return c;
     },
@@ -1114,7 +1145,7 @@ function draw(t) {
   let done = false;
   if (COMP.ok) {
     try {
-      octx.drawImage(COMP.draw({ frame, person: personSrc, char: renderer.domElement, mask: maskC, occ, mir: S.maskMir, alpha: rig.visible ? PL.alpha : 0, blur, grain, seed: S.mode === 'live' ? (t * 37) % 100 : 0, harm: HARM, hK, wK: hK * .3, look, sat: S.mode === 'idle' ? 1 : LRIG.cur.sat, haze: S.mode === 'idle' ? 0 : LRIG.cur.haze, hazeC: LRIG.cur.skyC, shK: S.noShadow || S.mode === 'idle' ? 0 : .3 + .3 * LRIG.cur.hard, shD: shadowDir() }), 0, 0);
+      octx.drawImage(COMP.draw({ frame, person: personSrc, char: renderer.domElement, mask: maskC, occ, mir: S.maskMir, alpha: rig.visible ? PL.alpha : 0, blur, grain, seed: S.mode === 'live' ? (t * 37) % 100 : 0, harm: HARM, hK, wK: hK * .3, look, fx: S.fx && rig.visible ? (S.mode === 'idle' ? 1 : .75) : 0, sat: S.mode === 'idle' ? 1 : LRIG.cur.sat, haze: S.mode === 'idle' ? 0 : LRIG.cur.haze, hazeC: LRIG.cur.skyC, shK: S.noShadow || S.mode === 'idle' ? 0 : .3 + .3 * LRIG.cur.hard, shD: shadowDir() }), 0, 0);
       done = true;
     } catch { done = false; }
   }
@@ -1190,6 +1221,7 @@ for (const el of document.querySelectorAll('input[name=mood]')) el.addEventListe
 setTimeout(moodNote, 0);
 if ($('tSound')) { $('tSound').checked = S.sound !== false; $('tSound').addEventListener('change', (e) => { S.sound = e.target.checked; saveSettings(); if (S.sound) snd('hello'); }); }
 $('tSkel').addEventListener('change', (e) => { S.skel = e.target.checked; saveSettings(); dirty = true; });
+if ($('tFx')) { $('tFx').checked = S.fx; $('tFx').addEventListener('change', (e) => { S.fx = e.target.checked; saveSettings(); dirty = true; }); }
 $('tCard').addEventListener('change', (e) => { S.card = e.target.checked; saveSettings(); dirty = true; });
 if ($('tEnh')) { $('tEnh').checked = S.enh; $('tEnh').addEventListener('change', (e) => { S.enh = e.target.checked; saveSettings(); EP.ready = false; if (S.mode === 'photo') { enhanceStill(); estimateLight(); } dirty = true; }); }
 $('km').value = S.km; $('time').value = S.time;
