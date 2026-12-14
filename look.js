@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bindVarying, softGlow } from './face.js';
 export const PALETTE = {
-  skin: '#fcbf9f', hair: '#664130', brow: '#4a2a1d', lash: '#2a1510',
+  skin: '#fcbf9f', hair: '#5f3c2d', brow: '#4a2a1d', lash: '#2a1510',
   top: '#ecd9c0', shorts: '#2d2a29', gold: '#d9a441', sock: '#f0e2cf', shoe: '#eedfcb', sole: '#1f1c1b',
 };
 const lin = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
