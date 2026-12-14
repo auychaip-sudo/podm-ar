@@ -821,7 +821,11 @@ function drawIdleBackdrop() {
   for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(W / 2 + i * 60, H * .62); x.lineTo(W / 2 + i * 300, H); x.stroke(); }
   const y0 = H * .9 - 26, sq = 26; // finish line under her feet
   for (let r = 0; r < 2; r++) for (let i = 0; i < W / sq; i++) { x.fillStyle = (i + r) % 2 ? '#151413' : '#fbfaf7'; x.fillRect(i * sq, y0 + r * sq, sq, sq); }
-  x.fillStyle = '#c9a24a'; x.font = '700 120px Kanit, sans-serif'; x.textAlign = 'center'; x.globalAlpha = .22; x.fillText('FINISH', W / 2, H * .2); x.globalAlpha = 1;
+  x.fillStyle = '#c9a24a'; x.font = '700 120px Kanit, sans-serif'; x.textAlign = 'center'; x.globalAlpha = .4; x.fillText('FINISH', W / 2, H * .2); x.globalAlpha = 1;
+  // dim the room around a warm pool of light behind her, so her soft back light reads
+  const d = x.createRadialGradient(W / 2, H * .46, 60, W / 2, H * .5, H * .68);
+  d.addColorStop(0, '#f0dacb'); d.addColorStop(.35, '#b99b90'); d.addColorStop(.7, '#7b605f'); d.addColorStop(1, '#48373e');
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = d; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
 }
 
 // ---------------- MediaPipe Pose ----------------
@@ -1095,7 +1099,7 @@ function draw(t) {
   const occ = S.hasMask && S.mode !== 'idle' && !!S.lm;          // you are always the front layer
   const blur = S.mode === 'idle' || !PL.D0 ? 0 : (Math.max(S.mode === 'photo' ? .7 : .35, Math.min(2.5, Math.max(0, (PL.D - PL.D0) / Math.max(PL.D0, .1) * 4))) + LRIG.cur.soft) * Math.max(1, Math.max(S.W, S.H) / 1400);
   const grain = S.mode === 'idle' ? 0 : S.mode === 'photo' && HARM.noise ? Math.max(.012, HARM.noise * 3.4) * (.85 + .15 * LRIG.cur.grain) : S.enh ? (.05 + .1 * (1 - Math.min(1, (S.lum ?? .5) / .6))) * .4 * LRIG.cur.grain : 0;
-  const look = S.mode === 'photo' ? LOOKS[S.look] || null : null, hK = S.noHarm ? 0 : S.mode === 'photo' ? 1 : S.mode === 'live' ? .7 : 0;
+  const look = S.mode === 'photo' ? LOOKS[S.look] || null : null, hK = (S.noHarm ? 0 : S.mode === 'photo' ? 1 : S.mode === 'live' ? .7 : 0) * (S.light === 'dim' ? .3 : 1); // a chosen dim light must stay dim
   let done = false;
   if (COMP.ok) {
     try {

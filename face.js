@@ -34,6 +34,17 @@ export function bindVarying(sh, bindM, vert = '') {
   { vec3 bp = cute(vBP); ${vert} transformed = (bindI * vec4(bp, 1.)).xyz; }`);
   sh.fragmentShader = 'varying vec3 vBP;\n' + sh.fragmentShader;
 }
+// soft glow around the silhouette, scaled by the ambient light that reaches her (so it dims with the scene); skin also keeps its shadows rosy
+export function softGlow(sh, tint, k, skin = 0) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{
+    vec3 base = max(diffuseColor.rgb, vec3(.03)), W = vec3(.3, .59, .11);
+    float shade = 1. - smoothstep(.35, 1.1, dot(totalDiffuse, W) / dot(base, W));
+    outgoingLight *= mix(vec3(1.), vec3(1.07, .985, .94), shade * ${skin.toFixed(2)});
+    float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6);
+    outgoingLight += fr * ${k.toFixed(3)} * vec3(${tint.map((v) => v.toFixed(3)).join(',')}) * reflectedLight.indirectDiffuse / base;
+  }
+  #include <opaque_fragment>`);
+}
 export function createFace(root) {
   root.updateMatrixWorld(true);
   const rootInv = root.matrixWorld.clone().invert();
@@ -112,11 +123,18 @@ float rimY(float X, bool upper) {
     float lip = max(up * .85, dn) * smoothstep(.034, .022, abs(vBP.x)) * smoothstep(.112, .124, vBP.z);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .30, .24), lip * .5);
     float bl = 0.;
-    for (int s = 0; s < 2; s++) { vec2 cc = vec2(s == 0 ? .066 : -.066, 1.021); bl = max(bl, 1. - smoothstep(0., .022, length(vBP.xy - cc))); }
+    for (int s = 0; s < 2; s++) { vec2 cc = vec2(s == 0 ? .066 : -.066, 1.022); bl = max(bl, 1. - smoothstep(0., .028, length(vBP.xy - cc))); }
     bl *= smoothstep(.06, .09, vBP.z);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .33, .22), bl * .38);
+    float ax = abs(vBP.x), rosy = 0.;   // a little extra pink where skin is thin: nose, ears, fingertips, elbows, knees
+    rosy = max(rosy, .55 * (1. - smoothstep(.004, .02, length(vBP.xy - vec2(0., 1.028)))) * smoothstep(.11, .13, vBP.z));
+    rosy = max(rosy, .5 * smoothstep(.098, .118, ax) * smoothstep(.99, 1.01, vBP.y) * (1. - smoothstep(1.08, 1.1, vBP.y)));
+    rosy = max(rosy, .5 * smoothstep(.5, .57, ax));
+    rosy = max(rosy, .4 * (1. - smoothstep(.0, .045, abs(ax - .27))) * smoothstep(.0, -.04, vBP.z));
+    rosy = max(rosy, .4 * (1. - smoothstep(.0, .05, abs(vBP.y - .36))) * smoothstep(.0, .05, vBP.z) * step(ax, .2));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .30, .24), max(bl * .5, rosy * .3));
     if (abs(vBP.x) < .16 && vBP.y > .64 && vBP.y < .8) diffuseColor.rgb = topC;
   }`);
+      softGlow(sh, [1, .7, .52], .3, 1);
     };
     m.needsUpdate = true;
   }
@@ -152,7 +170,7 @@ float rimY(float X, bool upper) {
     };
     m.needsUpdate = true;
   }
-  const plain = (mesh) => { const m = mesh.material; m.onBeforeCompile = (sh) => bindVarying(sh, bindOf(mesh)); m.needsUpdate = true; };
+  const plain = (mesh) => { const m = mesh.material; m.onBeforeCompile = (sh) => { bindVarying(sh, bindOf(mesh)); softGlow(sh, [1, .62, .4], .12); }; m.needsUpdate = true; };
   const lineMat = (mesh, col, rough) => { const m = mesh.material; m.color.setRGB(...col); m.roughness = rough; m.metalness = 0; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; plain(mesh); };
   root.traverse((o) => {
     if (!o.isMesh) return; const n = o.material.name || '';
