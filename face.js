@@ -13,7 +13,7 @@ export const EXPR = {
   sad: { m: { mFrown: 2.8, bSad: 1.5 }, jaw: 0, up: .24, lo: 0 },
 };
 const glArr = (a) => a.map((v) => v.toFixed(5)).join(',');
-const IRIS = .49; // iris radius on the eyeball, radians
+const IRIS = .41; // iris radius on the eyeball, radians
 // cuter proportions, done in the vertex shader so every face part moves together:
 // big round eyes, a smooth button nose and a round, full face
 export const mouthU = { value: 1 }; // 1 = small closed mouth, 0 = natural width (open, laughing)
@@ -25,16 +25,22 @@ vec4 button(vec3 p) {
   float dy = p.y - 1.0275, s = dy > 0. ? .0118 : .0078, b = .0092 * exp(-p.x * p.x / (.0088 * .0088) - dy * dy / (s * s));
   return vec4(w, -32. * p.x - 2. * p.x / (.0088 * .0088) * b, -.14 - 2. * dy / (s * s) * b, .1315 + (1.047 - p.y) * .14 - 16. * p.x * p.x + b);
 }
+// a gentle nose bridge running up between the eyes. x = height, yz = slope
+vec3 bridge(vec3 p) {
+  float s = .0092, up = smoothstep(1.024, 1.042, p.y), dn = 1. - smoothstep(1.05, 1.088, p.y);
+  float h = .0029 * up * dn * exp(-p.x * p.x / (s * s)) * smoothstep(.105, .12, p.z);
+  return vec3(h, -2. * p.x / (s * s) * h, 0.);
+}
 vec3 cute(vec3 p) {
   float sg = p.x < 0. ? -1. : 1., front = smoothstep(.04, .07, p.z);
   vec2 e = vec2(p.x * sg - .0453, p.y - 1.0655);
   float w = (1. - smoothstep(.022, .05, length(e))) * front;
-  vec4 bn = button(p);
+  vec4 bn = button(p); float br = bridge(p).x;
   float cheek = (1. - smoothstep(.0, .042, length(vec2(p.x * sg - .07, p.y - 1.012)))) * smoothstep(.02, .06, p.z);
   float jaw = (1. - smoothstep(.985, 1.045, p.y)) * smoothstep(.945, .972, p.y) * smoothstep(-.02, .05, p.z);
   float chin = (1. - smoothstep(.955, .995, p.y)) * smoothstep(.935, .95, p.y) * smoothstep(.05, .09, p.z);
   p.x += sg * (e.x * .2 + .003) * w; p.y += e.y * .42 * w;
-  p.z = mix(p.z, bn.w, bn.x);
+  p.z = mix(p.z, bn.w, bn.x) + br;
   p.x *= 1. - .04 * smallK * (1. - smoothstep(.01, .024, abs(p.y - 1.))) * smoothstep(.09, .115, p.z) * (1. - smoothstep(.03, .06, abs(p.x))); // a small mouth
   p.x *= 1. - .05 * jaw;
   p.x += sg * .0045 * cheek; p.z += .003 * cheek;
@@ -59,7 +65,8 @@ export function bindVarying(sh, bindM, vert = '') {
   vBP = (bindM * vec4(position, 1.)).xyz;
   { vec3 bp = cute(vBP); ${vert} transformed = (bindI * vec4(bp, 1.)).xyz; }`);
   sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-  { vec4 bn = button((bindM * vec4(position, 1.)).xyz); objectNormal = normalize(mix(normalize(objectNormal), normalize(mat3(bindI) * vec3(-bn.y, -bn.z, 1.)), bn.x)); }`);
+  { vec3 q = (bindM * vec4(position, 1.)).xyz; vec4 bn = button(q); objectNormal = normalize(mix(normalize(objectNormal), normalize(mat3(bindI) * vec3(-bn.y, -bn.z, 1.)), bn.x));
+    vec3 br = bridge(q); if (br.x > 0.) objectNormal = normalize(objectNormal - normalize(mat3(bindI) * vec3(1., 0., 0.)) * br.y); }`);
   sh.fragmentShader = 'varying vec3 vBP;\n' + sh.fragmentShader;
 }
 // soft glow around the silhouette, scaled by the ambient light that reaches her (so it dims with the scene); skin also keeps its shadows rosy
@@ -116,7 +123,7 @@ float rimY(float X, bool upper) {
   vec3 scl = vec3(.975, .965, .955);
   vec3 col = mix(iris, scl, smoothstep(.985, 1.035, eT));
   col = mix(vec3(.01), col, smoothstep(.54, .62, eT));
-  vec3 h1 = normalize(eF + vec3(-.1, .2, 0.)), h2 = normalize(eF + vec3(.16, -.2, 0.));
+  vec3 h1 = normalize(eF + vec3(-.085, .165, 0.)), h2 = normalize(eF + vec3(.13, -.17, 0.));
   col = mix(col, vec3(1.), smoothstep(.9925, .9955, dot(d, h1)));
   col = mix(col, vec3(1.), .25 * smoothstep(.9968, .9985, dot(d, h2)));
   float X = eSg * q.x, Y = q.y, aa = fwidth(Y) * 1.2 + 1e-5;
