@@ -132,7 +132,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 uv;uniform sampler2D tF,tP,tC,tM,tB;uniform vec2 px,mpx;uniform float aC,bC,gr,seed,mir,lo,hi,sig,occ;
+varying vec2 uv;uniform sampler2D tF,tP,tC,tM,tB;uniform vec2 px,mpx;uniform float aC,bC,gr,seed,mir,th,ew,sig,occ;
 uniform vec3 hM,hS,cM,cS,gS,hzC;uniform float hK,wK,lk,eG,mW,cSat,hz,shK;uniform vec2 shD;uniform vec4 lA,lB;
 float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
 vec3 toY(vec3 c){return vec3(dot(c,vec3(.299,.587,.114)),dot(c,vec3(-.1687,-.3313,.5)),dot(c,vec3(.5,-.4187,-.0813)));}
@@ -169,22 +169,25 @@ void main(){
  if(occ>.5&&shK>0.&&c.a>.01){
   // your shadow on her (you stand in front, between her and the light) + soft contact darkening where you touch
   vec2 m0=vec2(mir>.5?1.-uv.x:uv.x,uv.y),sd=vec2(mir>.5?-shD.x:shD.x,shD.y);
-  float cast=0.,ao=0.;
+  float shd=0.,ao=0.;
   for(int k=0;k<6;k++){float an=float(k)*1.0472;vec2 r=vec2(cos(an),sin(an))*mpx;
-   cast+=texture2D(tM,m0+sd+r*2.5).a;ao+=texture2D(tM,m0+r*4.).a*.6+texture2D(tM,m0+r*9.).a*.4;}
-  cast=smoothstep(.15,.75,cast/6.);ao=smoothstep(.02,.6,ao/6.);
-  c.rgb*=1.-shK*max(cast,ao*.8);}
+   shd+=texture2D(tM,m0+sd+r*2.5).a;ao+=texture2D(tM,m0+r*4.).a*.6+texture2D(tM,m0+r*9.).a*.4;}
+  shd=smoothstep(.15,.75,shd/6.);ao=smoothstep(.02,.6,ao/6.);
+  c.rgb*=1.-shK*max(shd,ao*.8);}
  c*=aC;
  vec3 col=c.rgb+bg*(1.-c.a);
  if(occ>.5){
   vec2 mu=vec2(mir>.5?1.-uv.x:uv.x,uv.y);
-  vec3 g=texture2D(tP,uv).rgb;float s=0.,w=0.;
+  vec3 g=texture2D(tP,uv).rgb;float s=0.,w=0.;vec2 dm=vec2(0.);
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
    vec2 oo=vec2(float(i),float(j))*mpx;
    float m=texture2D(tM,mu+oo).a;
    vec3 gc=texture2D(tP,uv+vec2(mir>.5?-oo.x:oo.x,oo.y)).rgb;
-   float wc=exp(-dot(g-gc,g-gc)*sig);s+=m*wc;w+=wc;}
-  float a=smoothstep(lo,hi,s/max(w,1e-4));
+   float wc=exp(-dot(g-gc,g-gc)*sig);s+=m*wc;w+=wc;dm+=vec2(float(i),float(j))*m;}
+  // every pixel is either her or you, never a see-through mix: where the mask is unsure (dark hair on a dark chair)
+  // its ramp is many pixels wide, so divide by its slope to keep the blend only a thin anti-aliased line
+  float hw=clamp(length(dm)/6.*ew,.01,.18);
+  float a=smoothstep(th-hw,th+hw,s/max(w,1e-4));
   col=mix(col,g,a);}
  if(lk>0.){ // 4) one look over the whole photo, so you and her are graded together
   vec3 x=clamp(col,0.,1.);
@@ -199,7 +202,7 @@ void main(){
   col=mix(col,x,lk);}
  gl_FragColor=vec4(clamp(col,0.,1.),1.);}`));
   gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return { ok: false };
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('compositor shader failed, using the 2D fallback:', gl.getAttachedShaders(pr).map((o) => gl.getShaderInfoLog(o)).join('') || gl.getProgramInfoLog(pr)); return { ok: false }; }
   gl.useProgram(pr);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
@@ -207,7 +210,7 @@ void main(){
   const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
   const T = { F: mk(), P: mk(), C: mk(), M: mk(), B: mk() };
-  const U = {}; for (const n of ['tF', 'tP', 'tC', 'tM', 'tB', 'px', 'mpx', 'aC', 'bC', 'gr', 'seed', 'mir', 'lo', 'hi', 'sig', 'occ', 'hM', 'hS', 'cM', 'cS', 'gS', 'hK', 'wK', 'lk', 'eG', 'mW', 'lA', 'lB', 'cSat', 'hz', 'hzC', 'shK', 'shD']) U[n] = gl.getUniformLocation(pr, n);
+  const U = {}; for (const n of ['tF', 'tP', 'tC', 'tM', 'tB', 'px', 'mpx', 'aC', 'bC', 'gr', 'seed', 'mir', 'th', 'ew', 'sig', 'occ', 'hM', 'hS', 'cM', 'cS', 'gS', 'hK', 'wK', 'lk', 'eG', 'mW', 'lA', 'lB', 'cSat', 'hz', 'hzC', 'shK', 'shD']) U[n] = gl.getUniformLocation(pr, n);
   gl.uniform1i(U.tF, 0); gl.uniform1i(U.tP, 1); gl.uniform1i(U.tC, 2); gl.uniform1i(U.tM, 3); gl.uniform1i(U.tB, 4);
   const up = (unit, tex, src, premul) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premul); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
   return {
@@ -222,7 +225,7 @@ void main(){
       const L = Math.max(S.W, S.H) / 256; // one step of the body mask's coarse grid
       gl.uniform2f(U.px, 1 / S.W, 1 / S.H); gl.uniform2f(U.mpx, L / S.W, L / S.H);
       gl.uniform1f(U.aC, o.alpha); gl.uniform1f(U.bC, o.blur); gl.uniform1f(U.gr, o.grain); gl.uniform1f(U.seed, o.seed);
-      gl.uniform1f(U.mir, o.mir ? 1 : 0); gl.uniform1f(U.lo, .32); gl.uniform1f(U.hi, .68); gl.uniform1f(U.sig, 28); gl.uniform1f(U.occ, o.occ ? 1 : 0);
+      gl.uniform1f(U.mir, o.mir ? 1 : 0); gl.uniform1f(U.th, .58); gl.uniform1f(U.ew, Math.max(1, Math.max(S.W, S.H) / 1400) / L); gl.uniform1f(U.sig, 28); gl.uniform1f(U.occ, o.occ ? 1 : 0);
       const h = o.harm;
       if (h && h.ok) { if (h.blurDirty) { up(4, T.B, h.blurC, false); h.blurDirty = false; } else { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.B); }
         gl.uniform3fv(U.hM, h.hM); gl.uniform3fv(U.hS, h.hS); gl.uniform3fv(U.cM, h.cM); gl.uniform3fv(U.cS, h.cS); gl.uniform1f(U.hK, o.hK); gl.uniform1f(U.wK, o.wK);
