@@ -633,13 +633,21 @@ function metrics() {
   const shY = sh ? mid(P(11), P(12)).y : lmVis(11) ? P(11).y : lmVis(12) ? P(12).y : lmVis(0) ? P(0).y + .25 * ppm : null;
   const head = ears ? mid(P(7), P(8)) : lmVis(0) ? P(0) : null;          // centre of the head
   const neck = sh ? { x: mid(P(11), P(12)).x, y: mid(P(11), P(12)).y - .07 * ppm } : head ? { x: head.x, y: head.y + .16 * ppm } : null;
-  return { ppm, floorY, feetIn, minX, maxX, shR, shL, shY, head, neck, est: est.length };
+  // where you stand: middle of head + shoulders, so an arm stretched out to hold the phone, or one shoulder outside the frame, does not count
+  const shX = sh ? (P(11).x + P(12).x) / 2 : null, cx = shX != null && head ? (shX + head.x) / 2 : shX ?? (head ? head.x : (minX + maxX) / 2);
+  const span = shY == null ? 0 : Math.max(0, (H - shY) / ppm);           // metres of you that fit below your shoulders
+  return { ppm, floorY, feetIn, minX, maxX, shR, shL, shY, head, neck, cx, span, est: est.length };
 }
-const PL = { X: 0, Y: 0, D: 3, yaw: 0, tilt: 0, side: 'right', init: false, mode: 'side', D0: 0, hugT: null, reveal: false, revealBone: null, behind: false, alpha: 1, revealA: 0, modeLock: null, modeCand: null, modeT: 0, sideLock: null, sideCand: null, sideT: 0, keepLocks: false, lightX: -.6, lightY: .5, lastT: 0, dist: 0, distT: 0, switchT0: -1e9, prevMode: null };
+const PL = { X: 0, Y: 0, D: 3, yaw: 0, tilt: 0, side: 'right', init: false, mode: 'side', D0: 0, hugT: null, reveal: false, revealBone: null, behind: false, alpha: 1, revealA: 0, modeLock: null, modeCand: null, modeT: 0, sideLock: null, sideCand: null, sideT: 0, keepLocks: false, lightX: -.6, lightY: .5, lastT: 0, dist: 0, distT: 0, span: 0, switchT0: -1e9, prevMode: null };
 const PF = { x: new OneEuro(.9, 1.2), y: new OneEuro(.9, 1.2), d: new OneEuro(.6, .8), yaw: new OneEuro(.8, .5) };
-const resetLocks = () => { PL.modeLock = PL.modeCand = PL.sideLock = PL.sideCand = null; PL.keepLocks = false; PL.dist = 0; };
-// distance lock: closer than SELFIE_IN → selfie, farther than FULL_OUT → full body, in between keep what we have
-const SELFIE_IN = 1.25, FULL_OUT = 1.6, MODE_HOLD = 700;
+const resetLocks = () => { PL.modeLock = PL.modeCand = PL.sideLock = PL.sideCand = null; PL.keepLocks = false; PL.dist = 0; PL.span = 0; };
+// framing follows what the picture shows of you: head + chest → selfie, down to the waist/thighs → half body, down to the feet → full body ('side')
+// each pair is [go up, come back down] in metres of body below the shoulders, so it never flip-flops at the border
+const HALF_AT = [.52, .4], FULL_AT = [1.2, 1.05], MODE_HOLD = 700, SIDE_HOLD = 700;
+const framing = (m, span, cur) => {
+  if (m.feetIn || span > (cur === 'side' ? FULL_AT[1] : FULL_AT[0])) return 'side';
+  return span > (cur && cur !== 'selfie' ? HALF_AT[1] : HALF_AT[0]) ? 'half' : 'selfie';
+};
 let enterT0 = -1e9, poseT0 = -1e9, present = false, lastSeen = 0;
 const startEnter = () => { enterT0 = performance.now(); if (S.mode === 'live') snd('hello'); };
 const hugging = () => S.pose === 'hug' || S.pose === 'hugpeace';
@@ -660,27 +668,28 @@ function place(smooth) {
     }
     const ppmE = f / D0, Yf = -(m.floorY - H / 2) / ppmE;
     const entering = now - enterT0 < 900, live = S.mode === 'live';
-    // side: pick the roomier side once, switch only if the other side is much roomier for >1.2 s
-    const roomL = m.minX, roomR = W - m.maxX, wantSide = S.side !== 'auto' ? S.side : (roomL > roomR ? 'left' : 'right');
+    // side: always opposite you. You left of centre → she is on the right, and the other way round (dead centre: the roomier side)
+    const off = (m.cx - W / 2) / W, roomL = m.minX, roomR = W - m.maxX;
+    const wantSide = S.side !== 'auto' ? S.side : Math.abs(off) > .02 ? (off < 0 ? 'right' : 'left') : (roomL > roomR ? 'left' : 'right');
     if (S.side === 'auto' && (live || PL.keepLocks)) {
       if (!PL.sideLock) PL.sideLock = wantSide;
-      else if (live && wantSide !== PL.sideLock && (wantSide === 'left' ? roomL / Math.max(roomR, 1) : roomR / Math.max(roomL, 1)) > 1.6) {
-        if (PL.sideCand !== wantSide) { PL.sideCand = wantSide; PL.sideT = now; } else if (now - PL.sideT > 1200) PL.sideLock = wantSide;
+      else if (live && wantSide !== PL.sideLock && Math.abs(off) > .05) { // clearly past the middle, and for a moment
+        if (PL.sideCand !== wantSide) { PL.sideCand = wantSide; PL.sideT = now; } else if (now - PL.sideT > SIDE_HOLD) PL.sideLock = wantSide;
       } else PL.sideCand = PL.sideLock;
       side = PL.sideLock;
     } else side = wantSide;
     const dir = side === 'right' ? 1 : -1;
-    // mode follows how far you are from the camera (smoothed), with a dead band + hold so it never flip-flops
-    if (live || !PL.dist) { const dts = Math.min(.25, Math.max(0, now - (PL.distT || now)) / 1000); PL.dist = PL.dist ? Math.exp(Math.log(PL.dist) + (Math.log(D0) - Math.log(PL.dist)) * Math.min(1, dts * 2.5)) : D0; PL.distT = now; }
-    const byDist = PL.modeLock === 'selfie' ? (PL.dist > FULL_OUT ? 'side' : 'selfie') : PL.modeLock === 'side' ? (PL.dist < SELFIE_IN ? 'selfie' : 'side') : (PL.dist < (SELFIE_IN + FULL_OUT) / 2 ? 'selfie' : 'side');
-    let want = S.place !== 'auto' ? S.place : byDist;
+    // mode follows how much of you is in the frame (smoothed), with a dead band + hold so it never flip-flops
+    if (live || !PL.dist) { const dts = Math.min(.25, Math.max(0, now - (PL.distT || now)) / 1000); PL.dist = PL.dist ? Math.exp(Math.log(PL.dist) + (Math.log(D0) - Math.log(PL.dist)) * Math.min(1, dts * 2.5)) : D0; PL.span = PL.span ? PL.span + (m.span - PL.span) * Math.min(1, dts * 4) : m.span; PL.distT = now; }
+    const byFrame = framing(m, live ? PL.span : m.span, live ? PL.modeLock : null);
+    let want = S.place !== 'auto' ? S.place : byFrame;
     if (S.place === 'auto' && (live || PL.keepLocks)) {
       if (!PL.modeLock) { PL.modeLock = want; PL.modeCand = want; PL.modeT = now; }
       else if (live && want !== PL.modeLock) { if (PL.modeCand !== want) { PL.modeCand = want; PL.modeT = now; } else if (now - PL.modeT > MODE_HOLD) PL.modeLock = want; }
       else PL.modeCand = PL.modeLock;
       mode = PL.modeLock;
     } else mode = want;
-    if (mode === 'selfie' && !m.head) mode = 'side';
+    if ((mode === 'selfie' || mode === 'half') && !m.head) mode = 'side';
     if (mode === 'selfie') {
       // head next to your head, a little behind you — like squeezing into a selfie
       // if your face is centred there is little room: she steps further back (smaller) so her head stays in frame
@@ -693,12 +702,24 @@ function place(smooth) {
       const edge = side === 'right' ? (m.shR ? m.shR.x : m.maxX) : (m.shL ? m.shL.x : m.minX);
       X = (edge - W / 2) * D / f + dir * .14 * s; Y = Yf;
     } else {
-      const hug = hugging();
-      D = hug ? D0 + .12 : Math.max(D0, 1);
-      const edge = side === 'right' ? m.maxX : m.minX;
-      X = (edge - W / 2) * D / f + dir * (hug ? .02 + .16 * s : .12 + .2 * s); Y = Yf;
+      // half body / full body: shoulder to shoulder with you, as deep in the scene as you
+      const hug = hugging(), half = mode === 'half', cx = half ? m.head.x : m.cx;
+      const sh = side === 'right' ? m.shR : m.shL, edge = sh ? sh.x + dir * .06 * m.ppm : side === 'right' ? m.maxX : m.minX;
+      const near = .13 + .17 * s, arm = .2 * s; // closest she may stand to your middle, and her own half width
+      D = hug || half ? D0 + .12 : Math.max(D0, 1);
+      // not enough room on that side → one step back (smaller), never out of the frame
+      const avail = Math.max(side === 'right' ? .97 * W - cx : cx - .03 * W, .12 * W);
+      D = Math.min(Math.max(D, (near + arm) * f / avail), D + .9);
+      const c = (cx - W / 2) * D / f, want = (edge - W / 2) * D / f + dir * (hug ? .02 + .16 * s : .12 + .2 * s);
+      X = c + dir * Math.max(near, Math.min((want - c) * dir, avail * D / f - arm));
+      if (half) { // cut by the frame around the thighs like you are, head never above yours, and never lower than standing on your floor
+        const hy = toW(m.head.x, m.head.y, D).y, bottom = -(H / 2) * D / f;
+        const high = Math.min(hy - .1 - 1.08 * s, bottom - .03), low = Math.max(Math.min(high, bottom - .4 * s), Math.min(Yf, bottom - .03));
+        const clear = Math.min(1, Math.max(0, ((X - c) * dir - near) / (.05 + .03 * s))); // squeezed in behind your shoulder → up beside your head, so her face is not hidden
+        Y = high + (low - high) * clear;
+      } else Y = Yf;
     }
-    if (mode !== 'selfie' && !m.feetIn && m.shY != null) {
+    if (mode !== 'selfie' && mode !== 'half' && !m.feetIn && m.shY != null) {
       const headTop = H / 2 - (Y + CHAR_H * s) * f / D, target = m.shY - (mode === 'peek' ? .3 : .06) * m.ppm;
       if (headTop > target) Y += (headTop - target) * D / f;
     }
@@ -847,6 +868,7 @@ async function usePhoto(file) {
   takeResults(r, false); afterDetect(); estimateLight(true); startEnter(); harmDirty = true; dirty = true;
 }
 function afterDetect() {
+  S.m = metrics();
   if (S.lm) { const n = S.lm.filter((p) => (p.visibility ?? 1) > .55).length; setHud(`เจอคนในรูป · เห็นชัด ${n}/33 จุด`); }
   else setHud('ไม่เจอคนในรูป — ลากน้องไปวางเองได้');
   estimateLight(true); setHud2([S.m ? `1 ม. ≈ ${Math.round(S.m.ppm)} px` : '', lightText()].filter(Boolean).join(' · '));
@@ -887,6 +909,7 @@ async function liveLoop() {
   requestAnimationFrame(liveLoop);
 }
 let liveN = 0;
+const MODE_TH = { selfie: 'เซลฟี่', half: 'ครึ่งตัว', side: 'เต็มตัว', peek: 'โผล่หลังไหล่' };
 function onLive(r) {
   if (S.mode !== 'live') return;
   takeResults(r, S.mirror, true);
@@ -894,7 +917,7 @@ function onLive(r) {
   if (found) { if (!present) { present = true; if (now - lastSeen > 8000 || !lastSeen) { STATS.entrances++; startEnter(); } } lastSeen = now; }
   else { STATS.lost++; if (present && now - lastSeen > 4000) { present = false; S.lm = null; S.hasMask = false; TRK.reset(); PL.init = false; } if (now - lastSeen > 8000) resetLocks(); }
   if (++liveN % 10 === 0) estimateLight();
-  if (liveN % 5 === 0) setHud2(`${found ? (PL.modeLock === 'selfie' ? 'เซลฟี่' : PL.modeLock === 'side' ? 'เต็มตัว' : 'เห็นตัวคุณ') + (PL.dist ? ` · ห่าง ${PL.dist.toFixed(1)} ม.` : '') : 'ยังไม่เห็นตัวคน'} · ${lightText()}`);
+  if (liveN % 5 === 0) setHud2(`${found ? (MODE_TH[PL.mode] || 'เห็นตัวคุณ') + (PL.dist ? ` · ห่าง ${PL.dist.toFixed(1)} ม.` : '') : 'ยังไม่เห็นตัวคน'} · ${lightText()}`);
 }
 function grabVideo() {
   const vw = video.videoWidth, vh = video.videoHeight; // phone rotated → follow the new aspect
