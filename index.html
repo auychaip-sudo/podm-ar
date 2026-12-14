@@ -277,7 +277,23 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--gold);height:44px}
 <script>window.PODM_MP_BASE="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/";window.PODM_MODEL="podm_f.glb";</script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 <script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" crossorigin="anonymous"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="app.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./face.js":"./face.js?v=12","./look.js":"./look.js?v=12","./light.js":"./light.js?v=12"}}</script>
+<script type="module" src="app.js?v=12"></script>
+<script>
+// Browsers keep an old copy of this page for a while. Ask the server which version is live and, if this copy is older, load the new one.
+// On every release, raise all the ?v= numbers above together.
+(() => {
+  const ver = (t) => (t.match(/src="app\.js\?v=(\d+)"/) || [])[1], mine = ver(document.documentElement.innerHTML);
+  const check = async () => {
+    try {
+      const live = ver(await (await fetch(location.pathname, { cache: 'no-store' })).text());
+      if (!live || +live <= +mine || sessionStorage.podmV === live) return;
+      if (window.__podm && window.__podm.S.mode !== 'idle') return; // never interrupt a photo or the live camera
+      sessionStorage.podmV = live; await fetch(location.href, { cache: 'reload' }); location.reload();
+    } catch {}
+  };
+  check(); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
+</script>
 </body>
 </html>
